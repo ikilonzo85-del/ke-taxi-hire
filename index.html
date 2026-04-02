@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuxeDrive Admin & Fleet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --dark: #0f172a;
+            --light: #f8fafc;
+            --border: #e2e8f0;
+            --radius: 16px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--light); color: var(--dark); overflow-x: hidden; }
+
+        /* Navigation */
+        nav {
+            background: white;
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo { font-size: 1.5rem; font-weight: 800; cursor: pointer; }
+        .logo span { color: var(--primary); }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: 0.2s;
+        }
+        .btn-dark { background: var(--dark); color: white; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); }
+
+        /* Login Screen */
+        #loginScreen {
+            display: none; /* Hidden by default */
+            height: 80vh;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .input-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-muted); }
+        input { 
+            width: 100%; padding: 0.8rem; border: 1px solid var(--border); 
+            border-radius: 10px; outline: none; 
+        }
+
+        /* Dashboard/Fleet */
+        #mainContent { display: block; padding: 3rem 5%; }
+        .header-flex { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 3rem; }
+        
+        .car-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+        .car-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            position: relative;
+        }
+        .car-img { width: 100%; height: 200px; object-fit: cover; border-radius: 12px; }
+        .delete-badge {
+            position: absolute; top: 1.5rem; right: 1.5rem;
+            background: #ef4444; color: white; padding: 5px 10px;
+            border-radius: 8px; font-size: 0.7rem; cursor: pointer;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            display: none; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .modal-content { background: white; padding: 2rem; border-radius: 20px; width: 400px; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo" onclick="showUserView()">LUXE<span>DRIVE</span></div>
+        <div id="navButtons">
+            </div>
+    </nav>
+
+    <section id="loginScreen">
+        <div class="login-card">
+            <h2 style="margin-bottom: 0.5rem;">Admin Login</h2>
+            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem;">Enter credentials to manage fleet.</p>
+            <div class="input-group">
+                <label>USERNAME</label>
+                <input type="text" id="username" placeholder="admin">
+            </div>
+            <div class="input-group">
+                <label>PASSWORD</label>
+                <input type="password" id="password" placeholder="••••••••">
+            </div>
+            <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="handleLogin()">Sign In</button>
+            <p id="errorMsg" style="color: #ef4444; font-size: 0.8rem; margin-top: 1rem; text-align: center; display: none;">Invalid credentials!</p>
+        </div>
+    </section>
+
+    <main id="mainContent">
+        <div class="header-flex">
+            <div>
+                <h4 style="color: var(--primary); font-size: 0.8rem; font-weight: 800; text-transform: uppercase;">Available Fleet</h4>
+                <h1 id="viewTitle" style="font-size: 2.5rem; font-weight: 800;">Premium Rentals</h1>
+            </div>
+            <div id="adminControls" style="display: none;">
+                <button class="btn btn-primary" onclick="openModal()">+ Add New Car</button>
+            </div>
+        </div>
+
+        <div class="car-grid" id="carGrid"></div>
+    </main>
+
+    <div class="modal" id="carModal">
+        <div class="modal-content">
+            <h3>New Listing</h3>
+            <div class="input-group" style="margin-top: 1.5rem;">
+                <label>Car Name</label>
+                <input type="text" id="carName">
+            </div>
+            <div class="input-group">
+                <label>Price/Day</label>
+                <input type="number" id="carPrice">
+            </div>
+            <div class="input-group">
+                <label>Image URL</label>
+                <input type="text" id="carImage">
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 2rem;">
+                <button class="btn btn-primary" style="flex: 2;" onclick="saveCar()">Save Car</button>
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. DATA & STATE
+        let cars = JSON.parse(localStorage.getItem('fleet_db')) || [
+            { id: 1, name: "Tesla Model 3", price: 120, img: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=500" }
+        ];
+
+        const adminCreds = { user: "admin", pass: "1234" };
+        let isAuth = sessionStorage.getItem('isAdmin') === 'true';
+
+        // 2. UI ELEMENTS
+        const loginScreen = document.getElementById('loginScreen');
+        const mainContent = document.getElementById('mainContent');
+        const navButtons = document.getElementById('navButtons');
+        const carGrid = document.getElementById('carGrid');
+        const adminControls = document.getElementById('adminControls');
+
+        // 3. CORE LOGIC
+        function initApp() {
+            renderNav();
+            renderFleet();
+            if (isAuth) {
+                adminControls.style.display = 'block';
+                document.getElementById('viewTitle').textContent = "Fleet Manager";
+            }
+        }
+
+        function renderNav() {
+            if (isAuth) {
+                navButtons.innerHTML = `<button class="btn btn-outline" onclick="handleLogout()">Logout</button>`;
+            } else {
+                navButtons.innerHTML = `<button class="btn btn-dark" onclick="showLogin()">Admin Portal</button>`;
+            }
+        }
+
+        function renderFleet() {
+            carGrid.innerHTML = '';
+            cars.forEach(car => {
+                carGrid.innerHTML += `
+                    <div class="car-card">
+                        ${isAuth ? `<div class="delete-badge" onclick="deleteCar(${car.id})">Delete</div>` : ''}
+                        <img src="${car.img}" class="car-img">
+                        <div style="margin-top: 1rem;">
+                            <h3 style="font-weight: 800;">${car.name}</h3>
+                            <p style="color: var(--primary); font-weight: 800; font-size: 1.2rem;">$${car.price}<span style="color: #94a3b8; font-size: 0.8rem; font-weight: 400;">/day</span></p>
+                            <button class="btn btn-dark" style="width: 100%; margin-top: 1rem;">Reserve Now</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // 4. ACTIONS
+        function showLogin() {
+            mainContent.style.display = 'none';
+            loginScreen.style.display = 'flex';
+        }
+
+        function showUserView() {
+            loginScreen.style.display = 'none';
+            mainContent.style.display = 'block';
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            const error = document.getElementById('errorMsg');
+
+            if (u === adminCreds.user && p === adminCreds.pass) {
+                sessionStorage.setItem('isAdmin', 'true');
+                window.location.reload(); // Refresh to apply admin state
+            } else {
+                error.style.display = 'block';
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('isAdmin');
+            window.location.reload();
+        }
+
+        // 5. CAR MANAGEMENT
+        function openModal() { document.getElementById('carModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('carModal').style.display = 'none'; }
+
+        function saveCar() {
+            const name = document.getElementById('carName').value;
+            const price = document.getElementById('carPrice').value;
+            const img = document.getElementById('carImage').value;
+
+            if(!name || !price || !img) return alert("Fill all fields");
+
+            const newCar = { id: Date.now(), name, price, img };
+            cars.push(newCar);
+            localStorage.setItem('fleet_db', JSON.stringify(cars));
+            location.reload();
+        }
+
+        function deleteCar(id) {
+            cars = cars.filter(c => c.id !== id);
+            localStorage.setItem('fleet_db', JSON.stringify(cars));
+            renderFleet();
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
